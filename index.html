@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>三步拼一拼 · 信鸽和商队</title>
+<style>
+  :root{
+    --ink:#3f3a33;
+    --muted:#827a6e;
+    --cream:#f7f1e6;
+    --paper:#fffdf9;
+    --sand:#eadcc3;
+    --sand-deep:#d6bc91;
+    --green:#9eb28e;
+    --green-deep:#5d7854;
+    --green-light:#eaf0e5;
+    --yellow:#efbd57;
+    --yellow-light:#fff5d9;
+    --line:#dfd4c2;
+    --danger:#d86b62;
+    --shadow:0 16px 42px rgba(65,49,29,.12);
+    --soft-shadow:0 8px 20px rgba(77,57,32,.10);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 15% 12%, rgba(255,255,255,.76), transparent 20%),
+      radial-gradient(circle at 88% 80%, rgba(214,188,145,.25), transparent 24%),
+      #e8dfcf;
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  }
+  .app{
+    width:min(1180px, calc(100% - 28px));
+    min-height:720px;
+    margin:22px auto;
+    background:var(--paper);
+    border:1px solid rgba(129,106,72,.18);
+    border-radius:28px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    position:relative;
+  }
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 28px;
+    background:rgba(255,253,249,.95);
+    border-bottom:1px solid #eee6d8;
+  }
+  .brand{display:flex; align-items:center; gap:13px}
+  .brand-mark{
+    width:42px;height:42px;border-radius:14px;
+    display:grid;place-items:center;
+    background:var(--green-light); color:var(--green-deep); font-size:22px;
+    box-shadow:inset 0 0 0 1px rgba(93,120,84,.12);
+  }
+  h1{font-size:22px;margin:0;letter-spacing:.02em}
+  .subtitle{font-size:13px;color:var(--muted);margin-top:2px}
+  .reset{
+    border:0; background:#f3eee5; color:#766c5d; padding:9px 13px;
+    border-radius:12px; cursor:pointer; font-size:14px;
+  }
+  .reset:hover{background:#ece4d7}
+  /* 第一页只保留重新开始，去掉标题、进度、故事文字和时间观察条。 */
+  .reset-only-header{justify-content:flex-end;padding:18px 28px;}
+  .content-stage-one{padding-top:20px;}
+  #stage1 .stage-title{margin-bottom:20px;}
+  #stage1 .animation-controls{margin-top:16px;}
+  .content{padding:22px 28px 28px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:20px}
+  .steps{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .step-pill{display:flex;align-items:center;gap:8px;padding:8px 13px;border:1px solid #e8dfd1;border-radius:999px;background:#faf8f3;color:#a1988b;font-size:14px;font-weight:700;transition:.25s}
+  .step-pill .num{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#eee8df;font-size:12px}
+  .step-pill.active{background:var(--green-light);color:var(--green-deep);border-color:#cbdac4}
+  .step-pill.active .num{background:var(--green);color:white}
+  .step-pill.done{background:#f7f4ee;color:#6d8963;border-color:#dce7d7}
+  .step-pill.done .num{background:var(--green-deep);color:white}
+  .micro-goal{font-size:14px;color:#735f3f;background:var(--yellow-light);border:1px solid #f2deaa;padding:9px 13px;border-radius:12px;white-space:nowrap}
+  .main-card{border:1px solid var(--line);background:#fffdf9;border-radius:24px;min-height:555px;overflow:hidden;position:relative}
+  .stage{display:none;min-height:555px;padding:31px 34px 34px;animation:fade .35s ease}
+  .stage.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .stage-title{text-align:center;max-width:680px;margin:0 auto 6px;font-size:27px;line-height:1.35;letter-spacing:.02em}
+  .stage-desc{text-align:center;color:var(--muted);font-size:15px;line-height:1.65;margin:0 auto 23px;max-width:640px}
+  .scene{position:relative;min-height:286px;border-radius:22px;overflow:hidden;background:linear-gradient(180deg,#dff0ff 0%,#eef7ff 34%,#f6ead5 34%,#ebd5ab 100%);border:1px solid #dfd9ca}
+  .sun{position:absolute;right:10%;top:26px;width:56px;height:56px;background:#f5ce74;border-radius:50%;box-shadow:0 0 0 12px rgba(245,206,116,.18)}
+  .cloud{position:absolute;left:11%;top:33px;width:92px;height:29px;background:rgba(255,255,255,.88);border-radius:999px;box-shadow:0 8px 14px rgba(125,149,183,.08)}
+  .cloud:before,.cloud:after{content:"";position:absolute;background:inherit;border-radius:50%}
+  .cloud:before{width:31px;height:31px;left:16px;top:-12px}.cloud:after{width:40px;height:40px;left:39px;top:-19px}
+  .mountain{position:absolute;left:0;right:0;bottom:112px;height:86px;background:linear-gradient(135deg,transparent 0 11%,#b7ccb2 11% 24%,transparent 24% 29%,#9cb28f 29% 44%,transparent 44% 50%,#bed0b3 50% 65%,transparent 65% 71%,#9db58c 71% 83%,transparent 83%);opacity:.88}
+  .field{position:absolute;left:0;right:0;bottom:83px;height:56px;background:linear-gradient(180deg,rgba(164,197,132,.65),rgba(140,176,106,.9));clip-path:polygon(0 24%,10% 20%,22% 31%,36% 17%,52% 28%,68% 12%,82% 24%,100% 15%,100% 100%,0 100%)}
+  .road{position:absolute;left:-3%;right:-3%;bottom:0;height:124px;background:linear-gradient(180deg,#eacb98 0%,#dfbc87 100%);clip-path:polygon(0 51%,17% 37%,42% 45%,68% 18%,100% 32%,100% 100%,0 100%)}
+  .road-dashes{position:absolute;left:11%;right:13%;bottom:47px;height:8px;background:repeating-linear-gradient(90deg,rgba(255,249,230,.78) 0 24px,transparent 24px 48px);transform:rotate(-4deg);border-radius:999px}
+  .start,.finish{position:absolute;bottom:88px;text-align:center;color:#4d5d45;font-size:13px;font-weight:800;z-index:2}
+  .start{left:8%}.finish{right:7%}
+  .flag{font-size:40px;line-height:1;margin-bottom:4px}.home{font-size:40px;line-height:1;margin-bottom:3px}
+  .finish-glow{position:absolute;right:7.4%;bottom:105px;width:82px;height:82px;border-radius:50%;background:radial-gradient(circle, rgba(255,255,255,.84) 0%, rgba(255,234,177,.65) 44%, transparent 72%);opacity:0;transform:scale(.72);transition:.35s}
+  .finish-glow.show{opacity:1;transform:scale(1)}
+  .track-note{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.72);border:1px solid rgba(151,134,105,.14);border-radius:999px;padding:8px 12px;color:#6d706e;font-size:12px;font-weight:700;backdrop-filter:blur(6px)}
+  .track-note span{display:flex;align-items:center;gap:5px}
+  .air-path{position:absolute;left:18%;right:17%;top:61px;height:54px;border-top:3px dashed rgba(112,149,182,.28);border-radius:999px;opacity:.8}
+  .caravan{position:absolute;left:18%;bottom:46px;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:3}
+  .caravan-body{display:flex;align-items:flex-end;gap:8px}
+  .camel{font-size:54px;filter:drop-shadow(0 4px 2px rgba(77,56,21,.15))}.person{font-size:34px;margin-left:-16px;margin-bottom:9px}
+  .actor-tag{padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(133,114,87,.16);font-size:12px;font-weight:800;color:#6c665b;box-shadow:0 4px 10px rgba(87,64,33,.05)}
+  .bird{position:absolute;left:24%;top:68px;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:3;filter:drop-shadow(0 4px 2px rgba(77,56,21,.1))}
+  .bird-body{font-size:40px;display:inline-block}
+  .bird .wing{display:inline-block;animation:flap .48s infinite alternate;transform-origin:85% 65%}
+  @keyframes flap{to{transform:rotate(-18deg) translateY(-3px)}}
+  .dust{position:absolute;left:21%;bottom:42px;width:28px;height:11px;background:rgba(255,255,255,.4);filter:blur(3px);border-radius:999px;opacity:.2;transition:opacity .25s, left .2s linear}
+  .time-label{position:absolute;left:50%;transform:translateX(-50%);bottom:13px;background:rgba(255,253,249,.93);border:1px solid rgba(132,108,72,.18);border-radius:999px;padding:8px 13px;font-size:13px;color:#776c5d;box-shadow:0 3px 8px rgba(88,63,35,.08);z-index:4}
+  .scene-controls{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+  .play-btn{border:0;background:var(--green-deep);color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 8px 16px rgba(68,93,60,.18);transition:.18s}
+  .play-btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+  .play-btn[disabled]{background:#b4c0ae;cursor:not-allowed;transform:none;box-shadow:none}
+  .play-tip{font-size:14px;color:#7c7266;background:#faf6ef;border:1px solid #ebdfcf;padding:10px 13px;border-radius:12px}
+  .choice-row{display:flex;justify-content:center;gap:16px;margin:20px 0 8px;flex-wrap:wrap}
+  .choice{min-width:184px;cursor:pointer;border:2px solid #ded4c3;border-radius:17px;background:#fff;padding:15px 19px;box-shadow:0 5px 12px rgba(94,71,40,.05);font-size:17px;font-weight:800;color:#6c645a;transition:.18s}
+  .choice:hover{transform:translateY(-2px);border-color:#b9cdae}.choice.correct{border-color:var(--green);background:var(--green-light);color:var(--green-deep)}.choice.wrong{border-color:#e9aaa1;background:#fff3f0;color:#a55650;animation:shake .3s}.choice.disabled{opacity:.55;pointer-events:none;cursor:not-allowed}
+  @keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+  .feedback{margin:15px auto 0;max-width:620px;min-height:46px;text-align:center;padding:12px 14px;border-radius:14px;color:#6b6b5e;background:#faf7f0;font-size:15px;line-height:1.6;transition:.25s}
+  .feedback.good{background:var(--green-light);color:var(--green-deep);font-weight:700}
+  .continue-row{display:flex;justify-content:center;margin-top:16px}.continue{display:none;border:0;background:var(--green-deep);color:white;padding:12px 21px;border-radius:13px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 16px rgba(68,93,60,.2)}.continue.show{display:block}.continue:hover{filter:brightness(1.05);transform:translateY(-1px)}
+  .work-area{max-width:920px;margin:0 auto;border-radius:22px;border:1px solid #e8dfd1;background:linear-gradient(180deg,#fcfaf5,#f6efe4);padding:23px 24px 24px}
+  .hint-strip{display:flex;align-items:center;gap:10px;background:#fff8e7;border:1px solid #f0ddad;border-radius:14px;padding:10px 13px;color:#775f2f;font-size:14px;line-height:1.55;margin-bottom:17px}.hint-icon{font-size:19px}
+  .formula-caption{text-align:center;color:#7b7265;font-size:14px;font-weight:700;margin-bottom:17px}
+  .formula{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:7px auto 23px}
+  .formula-label{font-size:15px;font-weight:800;color:#5e5950;background:#eee6d9;border-radius:11px;padding:10px 12px;min-width:90px;text-align:center}
+  .operator{font-size:27px;font-weight:800;color:#7c735f;width:26px;text-align:center}
+  .slot{width:146px;min-height:61px;border:2px dashed #cfc1aa;border-radius:14px;background:rgba(255,255,255,.7);display:grid;place-items:center;color:#a19687;font-size:14px;transition:.2s;padding:7px;text-align:center}
+  .slot.over{border-color:var(--green);background:#f4faf0;transform:scale(1.02)}.slot.filled{border-style:solid;border-color:#bed2b4;background:#fff}.slot.result{border-style:solid;border-color:#f2d48b;background:#fff9e8;color:#8c6623;font-size:17px;font-weight:800}
+  .card-bank{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;padding-top:12px;border-top:1px dashed #dfd4c2}
+  .draggable{user-select:none;cursor:grab;min-width:145px;border:1px solid #cbdcc4;border-bottom:3px solid #a5be99;border-radius:15px;background:#fff;padding:13px 15px;color:#4e6948;font-weight:800;text-align:center;box-shadow:0 5px 9px rgba(72,95,63,.08);transition:.18s}
+  .draggable:hover{transform:translateY(-3px);box-shadow:0 9px 14px rgba(72,95,63,.13)}.draggable.dragging{opacity:.46;transform:scale(.98)}.draggable.used{visibility:hidden}
+  .click-note{text-align:center;color:#9a9185;font-size:12px;margin-top:13px}
+  /* 第二步：用“关键信息卡 + 公式卡 + 数据卡”拼出解题过程。 */
+  .formula-build{max-width:760px;margin:0 auto 18px;display:grid;gap:11px;}
+  .build-row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;}
+  .build-label{min-width:86px;padding:10px 12px;border-radius:11px;background:#eee6d9;color:#5e5950;text-align:center;font-size:14px;font-weight:800;}
+  .slot.wide-slot{width:min(100%,410px);min-height:58px;}
+  .slot.formula-slot{color:#7b6e58;background:#fffaf0;}
+  .slot.key-bridge-slot{width:132px;min-height:68px;padding:6px 8px;font-size:11px;}
+  .slot.key-bridge-slot.filled{font-size:10px;line-height:1.25;color:#4e6948;font-weight:800;}
+  .draggable.idea-card{max-width:255px;line-height:1.35;}
+  .draggable.formula-card{min-width:190px;}
+  .card-kicker{display:block;font-size:11px;letter-spacing:.06em;color:#7d9a74;margin-bottom:4px;}
+  .formula-helper{margin-top:6px;text-align:center;color:#918577;font-size:12px;}
+
+  #stage2 .card-bank,
+  #stage3 .card-bank{
+    display:grid;
+    grid-template-columns:repeat(2, 132px);
+    justify-content:center;
+    gap:14px;
+  }
+  #stage2 .card-bank .draggable,
+  #stage3 .card-bank .draggable{
+    width:132px;
+    min-width:132px;
+    height:68px;
+    box-sizing:border-box;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:7px 8px;
+    font-size:12px;
+    line-height:1.22;
+  }
+  #stage2 .card-bank .draggable.idea-card,
+  #stage2 .card-bank .draggable.formula-card,
+  #stage3 .card-bank .draggable.idea-card,
+  #stage3 .card-bank .draggable.formula-card{
+    width:132px;
+    min-width:132px;
+    max-width:none;
+  }
+  #stage3 .card-bank{grid-template-columns:repeat(3, 132px);}
+  #stage2 .card-bank .card-kicker,
+  #stage3 .card-bank .card-kicker{font-size:10px;margin-bottom:2px;}
+  #stage2 .card-bank small,
+  #stage3 .card-bank small{font-size:10px;}
+  #stage2 .formula-build .slot,
+  #stage2 #formula2 .slot,
+  #stage3 .formula-build .slot,
+  #stage3 #formula3 .slot{
+    width:132px;
+    min-width:132px;
+    height:68px;
+    min-height:68px;
+    box-sizing:border-box;
+    padding:6px 8px;
+  }
+  #formula2,
+  #formula3{gap:7px;flex-wrap:nowrap;margin-bottom:23px;max-width:100%;}
+  #formula2 .formula-prefix,
+  #formula3 .formula-prefix{font-size:18px;font-weight:800;color:#3f3b34;white-space:nowrap;}
+  #formula2 .slot.result,
+  #formula3 .slot.result{width:132px;min-width:132px;}
+  #stage2 .work-area,
+  #stage3 .work-area{overflow-x:hidden;}
+  #feedback2,
+  #feedback3{display:none;}
+  .time-bridge{display:flex;align-items:center;justify-content:center;gap:16px;margin:17px auto 17px;max-width:680px}.time-chip{display:flex;align-items:center;gap:9px;padding:10px 14px;border-radius:13px;background:var(--green-light);border:1px solid #c9d9c2;color:var(--green-deep);font-size:15px;font-weight:800}.arrow{font-size:24px;color:#8b9d82}.time-chip strong{font-size:19px}
+  .stage3-visual{display:flex;align-items:center;justify-content:center;gap:22px;margin:4px auto 21px;max-width:760px;flex-wrap:wrap}.bar-card{width:290px;background:#fff;border:1px solid #e3dacd;border-radius:18px;padding:15px 16px;box-shadow:var(--soft-shadow)}.bar-title{font-weight:800;font-size:14px;color:#625e55;display:flex;justify-content:space-between}.bar{height:22px;border-radius:999px;background:#ece5d9;margin-top:11px;overflow:hidden}.bar-fill{height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,#9fb691,#6d8a63);transition:width 1s ease}.bar-card.active .bar-fill{width:100%}.bar-sub{font-size:12px;color:#8b8378;margin-top:7px}
+  .result-panel{display:none;margin:22px auto 0;max-width:790px;background:var(--green-light);border:1px solid #c8dac0;border-radius:20px;padding:19px;text-align:center;animation:pop .35s ease}.result-panel.show{display:block}@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}.result-top{font-size:14px;color:#55704d;font-weight:800}.answer{font-size:32px;color:#456441;font-weight:900;margin:5px 0}.result-text{color:#66765e;font-size:14px;line-height:1.65}
+  .review-btn{display:none;margin:16px auto 0;border:1px solid #b6ccad;background:#fff;color:#5b7752;border-radius:12px;padding:11px 17px;font-weight:800;font-size:14px;cursor:pointer}.review-btn.show{display:block}.review-btn:hover{background:#f8fcf5}
+  .review{display:none;margin:25px auto 0;max-width:860px;border-top:1px dashed #d7ccbb;padding-top:23px}.review.show{display:block}.review h3{text-align:center;font-size:18px;margin:0 0 15px}.map{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:center}.map-node{min-height:91px;border:1px solid #ded4c3;border-radius:16px;background:#fff;padding:13px;display:flex;flex-direction:column;justify-content:center;text-align:center;box-shadow:0 4px 11px rgba(77,57,32,.06)}.map-node strong{font-size:15px}.map-node span{font-size:13px;color:#766f64;margin-top:5px}.map-node.highlight{background:#eef5e9;border-color:#bcd2b3;color:#4d6847}.map-arrow{font-size:26px;color:#a69a86;text-align:center}.map-note{text-align:center;color:#80796d;font-size:13px;margin-top:12px;line-height:1.65}
+  .mascot{position:absolute;right:16px;bottom:16px;width:54px;height:54px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 7px 16px rgba(70,52,28,.16);font-size:28px;border:1px solid #e4d9c8}
+
+  /* ===== 第一步：更清晰的故事动画 ===== */
+  .scene.story-scene{
+    min-height:0;height:316px;border-radius:23px;
+    background:#f6f0e4;border:1px solid #e3d9c8;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  .story-scene svg{display:block;width:100%;height:100%;}
+  .story-label{font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;font-weight:800;fill:#554f45;}
+  .story-small{font-family:"PingFang SC","Microsoft YaHei",sans-serif;font-size:12px;font-weight:700;fill:#776f65;}
+  .scene-badge{position:absolute;left:18px;top:16px;display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:999px;background:rgba(255,253,249,.9);border:1px solid rgba(205,190,164,.8);box-shadow:0 4px 12px rgba(82,64,39,.08);font-size:13px;font-weight:800;color:#625a4f;z-index:2;}
+  .scene-badge-dot{width:8px;height:8px;border-radius:50%;background:#c7b8a0;transition:.2s;}
+  .scene-badge.playing .scene-badge-dot{background:#df9b56;box-shadow:0 0 0 4px rgba(223,155,86,.18);animation:pulseDot 1s infinite;}
+  .scene-badge.ready .scene-badge-dot{background:#78a16c;box-shadow:0 0 0 4px rgba(120,161,108,.16);}
+  @keyframes pulseDot{50%{transform:scale(1.18);}}
+  .story-ground{fill:#e7d5b6}.story-road{fill:#d8a970}.story-road-line{stroke:#fbf0d5;stroke-width:5;stroke-linecap:round;stroke-dasharray:22 19;opacity:.92}
+  .mountain-back{fill:#c8d5c0}.mountain-front{fill:#aebfa7}.dune{fill:#efdfc4}.cloud-svg{fill:#fffdf7;opacity:.82}.sun-svg{fill:#f4c56a}.sun-ring{fill:none;stroke:#f4c56a;stroke-opacity:.24;stroke-width:12}
+  .start-sign,.finish-sign{filter:drop-shadow(0 3px 2px rgba(82,60,29,.12));}
+  .story-intro{max-width:760px;}
+  .story-intro strong{color:#55754d;}
+  .location-plaque{fill:#fffaf0;stroke:#b8aa92;stroke-width:1.2;}
+  .location-text{font-size:12px;}
+  .camp-tent{fill:#c99562;stroke:#8e613e;stroke-width:1.3;}.camp-tent-back{fill:#d8b27f;}.camp-opening{fill:#70513f;}.camp-crate{fill:#b77a4f;stroke:#81583e;stroke-width:1.1;}.crate-cross{fill:none;stroke:#e6c58b;stroke-width:1.25;}.market-stall{fill:#fff7e7;stroke:#877965;stroke-width:1.7;}.market-awning{fill:#d87b5e;stroke:#9c5949;stroke-width:1.3;}.market-stripe{fill:none;stroke:#fff2d8;stroke-width:5;opacity:.9;}.market-table{fill:#a8754c;}.market-leg{stroke:#775642;stroke-width:3;}.market-basket{fill:#e5b45e;stroke:#a67535;stroke-width:1.3;}.market-flag-pole{stroke:#786d5d;stroke-width:2.5;}.market-flag{fill:#5d7854;}
+  .finish-house{fill:#fffaf0;stroke:#877965;stroke-width:2}.finish-roof{fill:#9eb28e}.finish-door{fill:#c89e69}.flag-pole{stroke:#786d5d;stroke-width:3}.flag-cloth{fill:#e6795d}
+  #caravanSvg,#birdSvg{filter:drop-shadow(0 4px 3px rgba(77,58,35,.15));}
+  .cart-body{fill:#a66f46;stroke:#7b5238;stroke-width:1.6}.cart-cloth{fill:#d9b162}.cart-wheel{fill:#5e5144;stroke:#f1d4a4;stroke-width:3}.cargo-box{fill:#c7884e;stroke:#82563b;stroke-width:1.1}.cargo-box-light{fill:#dda966}.cargo-rope{fill:none;stroke:#efe0ba;stroke-width:1.25}.camel-body{fill:#c78e58;stroke:#8e613e;stroke-width:1.5}.camel-blanket{fill:#76956d}.rider-head{fill:#f0c994}.rider-cloth{fill:#586f58}.bird-body{fill:#fffdf8;stroke:#607263;stroke-width:1.5}.bird-wing{fill:#94af8b;stroke:#607263;stroke-width:1.25}.bird-beak{fill:#e29c50}.bird-eye{fill:#514a40}.bird-letter{fill:#fff0b8;stroke:#aa7c45;stroke-width:1}
+  .bird-trail{fill:none;stroke:#91a786;stroke-width:2;stroke-dasharray:4 7;opacity:.35;transition:opacity .2s}.bird-trail.flying{opacity:.9;}
+  .animation-controls{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:17px 0 6px;}
+  .play-scene{border:0;cursor:pointer;border-radius:14px;padding:11px 18px;background:#5d7854;color:white;font-size:15px;font-weight:800;box-shadow:0 8px 16px rgba(73,104,65,.2);transition:.18s;}
+  .play-scene:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.05)}.play-scene:disabled{cursor:wait;opacity:.72}
+  .choice:disabled{cursor:not-allowed;opacity:.45;transform:none!important;box-shadow:none;}
+  .choice-row.waiting{opacity:.74}
+  .time-ribbon{display:flex;align-items:center;gap:10px;max-width:590px;margin:13px auto 0;padding:10px 13px;border:1px solid #ebe1d2;border-radius:16px;background:#fcfaf5;}
+  .ribbon-title{font-size:12px;color:#7e7468;font-weight:800;white-space:nowrap;}.ribbon-track{position:relative;height:26px;flex:1;min-width:150px;border-radius:999px;background:#eee5d8;overflow:hidden;}.ribbon-line{position:absolute;left:10px;right:10px;top:50%;height:3px;background:#d4c8b7;transform:translateY(-50%);border-radius:999px}.ribbon-marker{position:absolute;top:50%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#fffdf8;border:2px solid #7f9d77;font-size:11px;box-shadow:0 2px 5px rgba(70,52,27,.12);transition:left .08s linear}.ribbon-marker.bird-marker{border-color:#d9a55c;}.ribbon-ends{display:flex;justify-content:space-between;position:absolute;left:9px;right:9px;bottom:2px;pointer-events:none;color:#9c9387;font-size:10px;font-weight:700;}
+  @media(max-width:760px){
+    .app{width:100%;margin:0;border-radius:0;min-height:100vh}.content{padding:16px}.topbar{align-items:flex-start;flex-direction:column;gap:12px}.micro-goal{white-space:normal}.stage{padding:24px 16px 26px}.stage-title{font-size:23px}.scene{min-height:250px}.formula{gap:7px}.formula-label{min-width:76px;font-size:13px;padding:9px}.slot{width:126px;min-height:57px}.operator{font-size:22px;width:17px}.map{grid-template-columns:1fr;gap:8px}.map-arrow{transform:rotate(90deg)}.time-bridge{gap:9px}.time-chip{padding:8px 10px;font-size:13px}.stage3-visual{gap:12px}.bar-card{width:min(100%,320px)}
+    #stage2 .card-bank{grid-template-columns:repeat(2, minmax(0, 132px));gap:10px;}
+    #stage3 .card-bank{grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px;}
+    #stage3 .card-bank .draggable{width:100%;min-width:0;font-size:11px;padding:6px 4px;}
+    #formula2,
+    #formula3{gap:5px;overflow-x:auto;justify-content:flex-start;padding:0 2px;}
+    #formula2 .formula-prefix,
+    #formula3 .formula-prefix{font-size:16px;}
+    #formula2 .slot,
+    #formula3 .slot{width:96px;min-height:51px;}
+    #formula2 .slot.result,
+    #formula3 .slot.result{width:104px;}
+    .scene.story-scene{height:294px}.scene-badge{left:12px;top:12px;font-size:12px}.time-ribbon{margin-top:12px}.ribbon-title{display:none}
+  }
+</style>
+</head>
+<body>
+  <main class="app" aria-label="三步拼一拼学习活动">
+    <header class="reset-only-header">
+      <button class="reset" id="resetBtn">重新开始</button>
+    </header>
+
+    <div class="content content-stage-one">
+      <section class="main-card">
+        <div class="stage active stage-one-clean" id="stage1">
+          <h2 class="stage-title">第一步：看看它们什么时候停下</h2>
+          <div class="scene story-scene" id="scene" aria-label="满载货物的骆驼商队前往市集，信鸽每次遇到商队就折返送信的动画">
+            <div class="scene-badge" id="sceneBadge"><span class="scene-badge-dot"></span><span id="sceneBadgeText">准备出发</span></div>
+            <svg viewBox="0 0 900 316" role="img" aria-label="商队从集结地前往市集，信鸽在移动中的商队和市集之间往返送信">
+              <rect width="900" height="316" fill="#f7f1e6"/>
+              <circle class="sun-ring" cx="790" cy="55" r="28"></circle><circle class="sun-svg" cx="790" cy="55" r="21"></circle>
+              <g class="cloud-svg"><circle cx="126" cy="55" r="14"></circle><circle cx="145" cy="47" r="20"></circle><circle cx="171" cy="56" r="14"></circle><rect x="126" y="55" width="47" height="15" rx="8"></rect></g>
+              <path class="mountain-back" d="M0 153 L95 96 L169 155 L276 86 L373 153 L487 101 L583 153 L700 89 L833 153 L900 114 V215 H0Z"></path>
+              <path class="mountain-front" d="M0 179 L138 125 L257 180 L397 118 L521 180 L664 130 L785 180 L900 139 V226 H0Z"></path>
+              <path class="dune" d="M0 201 C146 173 269 214 398 190 C538 164 662 209 900 175 V316 H0Z"></path>
+              <path class="story-road" d="M-26 277 C136 234 268 285 418 252 C592 214 730 262 936 222 L936 316 L-26 316 Z"></path>
+              <path class="story-road-line" d="M13 284 C137 250 271 296 421 264 C586 228 729 276 894 239"></path>
+              <g class="start-sign" transform="translate(31 164)">
+                <path class="camp-tent camp-tent-back" d="M8 70 L35 30 L58 70 Z"></path>
+                <path class="camp-tent" d="M38 70 L73 18 L108 70 Z"></path>
+                <path class="camp-opening" d="M66 70 L73 48 L80 70 Z"></path>
+                <rect class="camp-crate" x="3" y="54" width="22" height="17" rx="2"></rect><path class="crate-cross" d="M4 56 L23 69 M23 56 L4 69"></path>
+                <rect class="camp-crate" x="91" y="54" width="22" height="17" rx="2"></rect><path class="crate-cross" d="M92 56 L111 69 M111 56 L92 69"></path>
+                <line class="flag-pole" x1="17" y1="17" x2="17" y2="55"></line><path class="flag-cloth" d="M17 18 L39 24 L17 31Z"></path>
+                <rect class="location-plaque" x="-4" y="78" width="122" height="27" rx="7"></rect><text class="story-label location-text" x="57" y="97" text-anchor="middle">商队集结地</text>
+              </g>
+              <g class="finish-sign" transform="translate(742 146)">
+                <rect class="market-stall" x="7" y="48" width="105" height="50" rx="4"></rect>
+                <path class="market-awning" d="M0 48 L16 21 L103 21 L120 48 Z"></path>
+                <path class="market-stripe" d="M12 24 L25 47 M39 22 L49 47 M66 22 L74 47 M92 22 L101 47"></path>
+                <rect class="market-table" x="25" y="74" width="64" height="8" rx="2"></rect><line class="market-leg" x1="35" y1="82" x2="31" y2="100"></line><line class="market-leg" x1="80" y1="82" x2="84" y2="100"></line>
+                <circle class="market-basket" cx="42" cy="69" r="7"></circle><circle class="market-basket" cx="66" cy="69" r="7"></circle><circle class="market-basket" cx="87" cy="69" r="7"></circle>
+                <line class="market-flag-pole" x1="105" y1="4" x2="105" y2="29"></line><path class="market-flag" d="M105 5 L124 11 L105 17Z"></path>
+                <rect class="location-plaque" x="14" y="108" width="91" height="27" rx="7"></rect><text class="story-label location-text" x="59" y="127" text-anchor="middle">市集</text>
+              </g>
+              <path class="bird-trail" id="birdTrail" d="M140 106 Q315 53 455 112 T740 100"></path>
+              <g id="caravanSvg" transform="translate(105 0)">
+                <g transform="translate(0 198)">
+                  <ellipse cx="40" cy="49" rx="60" ry="9" fill="#bb8d5d" opacity=".18"></ellipse>
+                  <circle class="cart-wheel" cx="22" cy="39" r="10"></circle><circle class="cart-wheel" cx="61" cy="39" r="10"></circle>
+                  <rect class="cart-body" x="8" y="16" width="66" height="21" rx="4"></rect><path class="cart-cloth" d="M13 16 Q41 0 68 16 Z"></path>
+                  <rect class="cargo-box" x="22" y="1" width="17" height="15" rx="2"></rect><rect class="cargo-box cargo-box-light" x="40" y="3" width="18" height="13" rx="2"></rect><path class="cargo-rope" d="M13 16 Q41 3 68 16 M41 2 V36"></path>
+                  <g transform="translate(-22 10) scale(.72)" opacity=".88"><path class="camel-body" d="M-38 34 C-31 16 -16 14 -7 26 C3 6 20 11 25 28 L25 42 L-40 42Z"></path><path class="camel-body" d="M-39 32 L-56 18 L-54 12 L-35 25Z"></path><line x1="-34" y1="40" x2="-34" y2="51" stroke="#8e613e" stroke-width="4" stroke-linecap="round"></line><line x1="4" y1="40" x2="4" y2="51" stroke="#8e613e" stroke-width="4" stroke-linecap="round"></line></g>
+                  <path class="camel-body" d="M-38 36 C-31 18 -16 16 -7 28 C3 8 20 13 25 30 L25 44 L-40 44Z"></path><path class="camel-body" d="M-39 34 L-56 20 L-54 14 L-35 27Z"></path><path class="camel-blanket" d="M-20 26 L6 26 L0 38 L-25 38Z"></path><line x1="-34" y1="42" x2="-34" y2="53" stroke="#8e613e" stroke-width="4" stroke-linecap="round"></line><line x1="4" y1="42" x2="4" y2="53" stroke="#8e613e" stroke-width="4" stroke-linecap="round"></line>
+                  <circle class="rider-head" cx="42" cy="1" r="8"></circle><path class="rider-cloth" d="M31 15 Q42 4 53 15 L56 26 L30 26Z"></path>
+                </g>
+              </g>
+              <g id="birdSvg" transform="translate(139 95)">
+                <path class="bird-body" d="M0 9 C6 -4 21 -5 29 4 C23 17 10 19 0 9Z"></path><path class="bird-wing" d="M10 6 C12 -11 26 -15 35 -6 C25 3 21 11 10 13Z"></path><path class="bird-beak" d="M29 4 L37 7 L29 10Z"></path><circle class="bird-eye" cx="23" cy="3" r="1.7"></circle><path class="bird-letter" d="M8 16 L16 14 L20 19 L12 21 Z"></path>
+              </g>
+            </svg>
+</div>
+          <div class="animation-controls">
+            <button class="play-scene" id="playScene" type="button">▶ 看故事动画</button>
+          </div>
+          <div class="choice-row waiting" id="choiceRow">
+            <button class="choice" data-choice="same" disabled>它们用的时间一样长</button>
+            <button class="choice" data-choice="different" disabled>它们用的时间不一样长</button>
+          </div>
+          <div class="feedback" id="feedback1">动画播放完后，再选一选。</div>
+          <div class="continue-row"><button class="continue" id="toStage2">我知道了，继续</button></div>
+        </div>
+
+        <div class="stage" id="stage2">
+          <h2 class="stage-title">第二步：商队走了多少分钟？</h2>
+          <div class="work-area">
+            <div class="formula-build">
+              <div class="build-row">
+                <div class="build-label">解题公式</div>
+                <div class="slot wide-slot formula-slot" data-accept="timeFormula" data-stage="2" aria-label="公式卡放置区"></div>
+              </div>
+            </div>
+
+            <div class="formula" id="formula2">
+              <div class="formula-prefix">商队用时：</div>
+              <div class="slot result" id="timeResult">？分钟</div>
+              <div class="operator">=</div>
+              <div class="slot" data-accept="distance" data-stage="2" aria-label="路程卡放置区"></div>
+              <div class="operator">÷</div>
+              <div class="slot" data-accept="speed" data-stage="2" aria-label="速度卡放置区"></div>
+            </div>
+
+            <div class="card-bank" id="bank2">
+              <div class="draggable idea-card" draggable="true" data-kind="sameTimeInfo" data-value="商队和信鸽用的时间一样长"><span class="card-kicker">🔑 关键信息卡</span>商队和信鸽用的时间一样长</div>
+              <div class="draggable formula-card" draggable="true" data-kind="timeFormula" data-value="时间 = 路程 ÷ 速度"><span class="card-kicker">🧩 公式卡</span>时间 = 路程 ÷ 速度</div>
+              <div class="draggable" draggable="true" data-kind="distance" data-value="1200米">1200 米<br><small>商队的路程</small></div>
+              <div class="draggable" draggable="true" data-kind="speed" data-value="60米/分">60 米/分<br><small>商队的速度</small></div>
+            </div>
+          </div>
+
+          <div class="time-bridge" id="timeBridge" style="opacity:.55">
+            <div class="time-chip">商队用时：<strong id="caravanTime">？</strong></div>
+            <div class="slot key-bridge-slot" data-accept="sameTimeInfo" data-stage="2" aria-label="关键信息卡放置区"></div>
+            <div class="time-chip">信鸽用时：<strong id="birdTime">？</strong></div>
+          </div>
+          <div class="feedback" id="feedback2" aria-hidden="true"></div>
+          <div class="continue-row"><button class="continue" id="toStage3">把 20 分钟送给信鸽</button></div>
+        </div>
+
+        <div class="stage" id="stage3">
+          <h2 class="stage-title">第三步：信鸽一共飞了多远？</h2>
+          <div class="work-area">
+            <div class="formula-build">
+              <div class="build-row">
+                <div class="build-label">解题公式</div>
+                <div class="slot wide-slot formula-slot" data-accept="distanceFormula" data-stage="3" aria-label="公式卡放置区"></div>
+              </div>
+            </div>
+
+            <div class="formula" id="formula3">
+              <div class="formula-prefix">信鸽路程：</div>
+              <div class="slot result" id="distanceResult">？米</div>
+              <div class="operator">=</div>
+              <div class="slot" data-accept="birdSpeed" data-stage="3" aria-label="速度卡放置区"></div>
+              <div class="operator">×</div>
+              <div class="slot" data-accept="time" data-stage="3" aria-label="时间卡放置区"></div>
+            </div>
+
+            <div class="card-bank" id="bank3">
+              <div class="draggable formula-card" draggable="true" data-kind="distanceFormula" data-value="路程 = 速度 × 时间"><span class="card-kicker">🧩 公式卡</span>路程 = 速度 × 时间</div>
+              <div class="draggable" draggable="true" data-kind="birdSpeed" data-value="120米/分">120 米/分<br><small>信鸽的速度</small></div>
+              <div class="draggable" draggable="true" data-kind="time" data-value="20分钟">20 分钟<br><small>信鸽的时间</small></div>
+            </div>
+          </div>
+
+          <div class="feedback" id="feedback3" aria-hidden="true"></div>
+          <div class="result-panel" id="finalResult">
+            <div class="result-top">🎉 你拼出了完整的思路！</div>
+            <div class="answer">信鸽一共飞了 2400 米</div>
+            <div class="result-text">先算出共同时间：1200 ÷ 60 = 20（分钟）<br>再用信鸽的速度乘这个时间：120 × 20 = 2400（米）</div>
+          </div>
+          <button class="review-btn" id="reviewBtn">看看刚才的解题地图</button>
+          <div class="review" id="review">
+            <h3>刚才我们是这样想的</h3>
+            <div class="map">
+              <div class="map-node"><strong>商队路程和速度</strong><span>1200 米、60 米/分</span></div>
+              <div class="map-arrow">→</div>
+              <div class="map-node highlight"><strong>共同时间</strong><span>1200 ÷ 60 = 20 分钟</span></div>
+              <div class="map-arrow">→</div>
+              <div class="map-node"><strong>信鸽总路程</strong><span>120 × 20 = 2400 米</span></div>
+            </div>
+            <div class="map-note">这张“解题地图”放在最后看，就不会一下子出现太多内容啦。</div>
+          </div>
+        </div>
+        <div class="mascot" title="学习小伙伴">🐦</div>
+      </section>
+    </div>
+  </main>
+
+<script>
+(() => {
+  let selectedCard = null;
+  const state = { stage1:false, stage2:{sameTimeInfo:false,timeFormula:false,distance:false,speed:false}, stage3:{distanceFormula:false,birdSpeed:false,time:false} };
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+
+  function showStage(num){
+    $$('.stage').forEach(el => el.classList.remove('active'));
+    $('#stage'+num).classList.add('active');
+    [1,2,3].forEach(i => {
+      const pill = $('#pill'+i);
+      if(!pill) return;
+      pill.classList.remove('active','done');
+      if(i < num) pill.classList.add('done');
+      if(i === num) pill.classList.add('active');
+    });
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  // 第一步：先观察动画，再作答。
+  // 信鸽每次碰到市集就往回飞；每次追上正在前进的商队，就立刻折返去市集。
+  const step1 = {
+    watched:false,
+    playing:false,
+    caravanStart:105,
+    caravanEnd:690,
+    birdStartX:139,
+    birdEndX:746,
+    duration:5000,
+    birdSpeed:5.2,
+    flightSegments:[]
+  };
+
+  const setChoiceEnabled = enabled => {
+    $$('.choice').forEach(b => b.disabled = !enabled);
+    $('#choiceRow').classList.toggle('waiting', !enabled);
+  };
+
+  // 在 0 到 1 的行程时间内，生成“商队 ↔ 市集”的信鸽折返路径。
+  // 左边界不是固定的集结地，而是随时间向右移动的商队位置。
+  function buildPigeonFlight(){
+    const segments = [];
+    const v = step1.birdSpeed;
+    let t = 0;
+    let x = 0;      // 用 0~1 表示从集结地到市集的位置
+    let dir = 1;    // 1：向市集；-1：向商队
+
+    while(t < .90){
+      if(dir === 1){
+        const nextT = t + (1 - x) / v;
+        segments.push({t0:t, t1:Math.min(nextT, .90), x0:x, x1: nextT <= .90 ? 1 : x + v * (.90 - t), dir});
+        if(nextT >= .90) { t = .90; x = segments.at(-1).x1; break; }
+        t = nextT; x = 1; dir = -1;
+      } else {
+        // 飞向商队：x - v(t-t0) = t，因为商队位置正好等于行程进度 t。
+        const nextT = (x + v * t) / (v + 1);
+        segments.push({t0:t, t1:Math.min(nextT, .90), x0:x, x1: nextT <= .90 ? nextT : x - v * (.90 - t), dir});
+        if(nextT >= .90) { t = .90; x = segments.at(-1).x1; break; }
+        t = nextT; x = nextT; dir = 1;
+      }
+    }
+
+    // 最后一点时间让镜头收束：商队和信鸽在市集前同时停下。
+    segments.push({t0:t, t1:1, x0:x, x1:1, dir:1, final:true});
+    step1.flightSegments = segments;
+  }
+
+  function resetSceneFigures(){
+    $('#caravanSvg').setAttribute('transform', `translate(${step1.caravanStart} 0)`);
+    $('#birdSvg').setAttribute('transform', `translate(${step1.birdStartX} 95) scale(1 1)`);
+    $('#birdTrail').classList.remove('flying');
+  }
+
+  function birdPositionAt(progress){
+    const p = Math.max(0, Math.min(1, progress));
+    const seg = step1.flightSegments.find(s => p >= s.t0 && p <= s.t1 + .0001) || step1.flightSegments.at(-1);
+    const local = seg.t1 === seg.t0 ? 1 : (p - seg.t0) / (seg.t1 - seg.t0);
+    const eased = Math.max(0, Math.min(1, local));
+    return {
+      x: seg.x0 + (seg.x1 - seg.x0) * eased,
+      dir: seg.dir
+    };
+  }
+
+  function updateSceneAt(progress){
+    const p = Math.max(0, Math.min(1, progress));
+    const caravanX = step1.caravanStart + (step1.caravanEnd - step1.caravanStart) * p;
+    const bird = birdPositionAt(p);
+    const birdX = step1.birdStartX + (step1.birdEndX - step1.birdStartX) * bird.x;
+    const birdY = 95 - Math.sin(Math.PI * Math.max(0, Math.min(1, bird.x))) * 28 - Math.sin(p * Math.PI * 16) * 4;
+    const facing = bird.dir < 0 ? -1 : 1;
+
+    $('#caravanSvg').setAttribute('transform', `translate(${caravanX.toFixed(1)} 0)`);
+    $('#birdSvg').setAttribute('transform', `translate(${birdX.toFixed(1)} ${birdY.toFixed(1)}) scale(${facing} 1)`);
+  }
+
+  function playStepOneAnimation(){
+    if(step1.playing) return Promise.resolve();
+    step1.playing = true;
+    setChoiceEnabled(false);
+    const playBtn = $('#playScene');
+    const badge = $('#sceneBadge');
+    badge.className = 'scene-badge playing';
+    $('#sceneBadgeText').textContent = '动画播放中';
+    playBtn.disabled = true;
+    playBtn.textContent = '正在播放…';
+    buildPigeonFlight();
+    resetSceneFigures();
+    $('#birdTrail').classList.add('flying');
+
+    return new Promise(resolve => {
+      let startTime = null;
+      function frame(now){
+        if(!startTime) startTime = now;
+        const p = Math.min(1, (now - startTime) / step1.duration);
+        updateSceneAt(p);
+        if(p < 1){
+          requestAnimationFrame(frame);
+          return;
+        }
+        step1.playing = false;
+        step1.watched = true;
+        badge.className = 'scene-badge ready';
+        $('#sceneBadgeText').textContent = '观察完成';
+        playBtn.disabled = false;
+        playBtn.textContent = '↻ 再看一遍';
+        setChoiceEnabled(true);
+        resolve();
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  $('#playScene').addEventListener('click', playStepOneAnimation);
+
+  $$('.choice').forEach(btn => btn.addEventListener('click', () => {
+    if(!step1.watched || step1.playing) return;
+    const good = btn.dataset.choice === 'same';
+    $$('.choice').forEach(b=>b.classList.remove('wrong','correct'));
+
+    if(good){
+      btn.classList.add('correct');
+      state.stage1 = true;
+      $('#feedback1').className = 'feedback good';
+      $('#feedback1').innerHTML = '答对啦！<b>同时出发、同时停下</b>，所以它们用的时间一样长。你获得了 1 张<b>关键信息卡</b>！';
+      $('#toStage2').classList.add('show');
+      setChoiceEnabled(false);
+    } else {
+      btn.classList.add('wrong');
+      $('#feedback1').className = 'feedback';
+      $('#feedback1').textContent = '再想一想：商队到达市集时，信鸽是不是也在同一时刻停下？';
+    }
+  }));
+
+  $('#toStage2').addEventListener('click', () => showStage(2));
+  $('#toStage3').addEventListener('click', () => showStage(3));
+
+  function cardHTML(value){ return '<strong>'+value+'</strong>'; }
+
+  function placeCard(card, slot){
+    if(!card || card.classList.contains('used') || !slot) return;
+    const stage = slot.dataset.stage;
+    const accept = slot.dataset.accept;
+    if(card.dataset.kind !== accept){
+      slot.classList.add('over');
+      setTimeout(()=>slot.classList.remove('over'), 260);
+      const feedback = $('#feedback'+stage);
+      if(stage === '1'){
+        feedback.className = 'feedback';
+      }
+      return;
+    }
+    slot.innerHTML = cardHTML(card.dataset.value);
+    slot.classList.add('filled');
+    card.classList.add('used');
+    state['stage'+stage][accept] = true;
+    selectedCard = null;
+    checkStage(stage);
+  }
+
+  function checkStage(stage){
+    if(stage === '2'){
+      const s = state.stage2;
+      if(s.distance && s.speed){
+        $('#timeResult').textContent = '20 分钟';
+        $('#timeResult').classList.add('filled');
+        $('#caravanTime').textContent = '20 分钟';
+      }
+      if(s.sameTimeInfo && s.timeFormula && s.distance && s.speed){
+        $('#birdTime').textContent = '20 分钟';
+        $('#timeBridge').style.opacity = '1';
+        $('#feedback2').className = 'feedback good';
+        $('#feedback2').innerHTML = '太好了！商队走了 <b>1200 ÷ 60 = 20 分钟</b>。关键信息卡告诉我们：信鸽也飞了 20 分钟。';
+        $('#toStage3').classList.add('show');
+      }
+    }
+    if(stage === '3'){
+      const s = state.stage3;
+      if(s.distanceFormula && s.birdSpeed && s.time){
+        $('#distanceResult').textContent = '2400 米';
+        $('#distanceResult').classList.add('filled');
+        $('#finalResult').classList.add('show');
+        $('#reviewBtn').classList.add('show');
+      }
+    }
+  }
+
+  $$('.draggable').forEach(card => {
+    card.addEventListener('dragstart', e => {
+      selectedCard = card;
+      e.dataTransfer.setData('text/plain', card.dataset.kind);
+      setTimeout(()=>card.classList.add('dragging'),0);
+    });
+    card.addEventListener('dragend', () => card.classList.remove('dragging'));
+    card.addEventListener('click', () => {
+      if(card.classList.contains('used')) return;
+      $$('.draggable').forEach(c=>c.style.outline='none');
+      selectedCard = card;
+      card.style.outline = '3px solid rgba(158,178,142,.55)';
+      setTimeout(()=>{ if(selectedCard === card) card.style.outline='none'; }, 1200);
+    });
+  });
+
+  $$('.slot[data-accept]').forEach(slot => {
+    slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('over'); });
+    slot.addEventListener('dragleave', () => slot.classList.remove('over'));
+    slot.addEventListener('drop', e => { e.preventDefault(); slot.classList.remove('over'); placeCard(selectedCard, slot); });
+    slot.addEventListener('click', () => placeCard(selectedCard, slot));
+  });
+
+  $('#reviewBtn').addEventListener('click', () => {
+    $('#review').classList.toggle('show');
+    $('#reviewBtn').textContent = $('#review').classList.contains('show') ? '收起解题地图' : '看看刚才的解题地图';
+  });
+
+  $('#resetBtn').addEventListener('click', () => location.reload());
+})();
+</script>
+</body>
+</html>
